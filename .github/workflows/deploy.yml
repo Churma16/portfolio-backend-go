@@ -4,6 +4,11 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: production-backend-go
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -47,23 +52,28 @@ jobs:
             ghcr.io/churma16/portfolio-backend-go:${{ github.ref_name }}
             ghcr.io/churma16/portfolio-backend-go:latest
 
-      - name: Activate Service and Verify on VPS
-        uses: appleboy/ssh-action@v1
+      - name: Dispatch to Central GitOps Deployment Repo
         env:
-          IMAGE_TAG: "ghcr.io/churma16/portfolio-backend-go:${{ github.ref_name }}"
-        with:
-          envs: IMAGE_TAG
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USERNAME }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            set -euo pipefail
-            if [ -d /root/churma-codes/scripts ]; then
-              cd /root/churma-codes
-              ./scripts/deploy.sh go "$IMAGE_TAG"
-              ./scripts/smoke-test.sh go
-            else
-              echo "[info] /root/churma-codes not yet found on VPS. Skipping container activation until infra is deployed."
-            fi
+          DISPATCH_TOKEN: ${{ secrets.PAT_TOKEN || secrets.DEPLOY_DISPATCH_TOKEN }}
+          DEPLOY_REPO: ${{ vars.DEPLOYMENT_REPO || 'Churma16/churma-codes-deployment' }}
+        run: |
+          set -euo pipefail
+          DEPLOY_TAG="${{ github.ref_name }}"
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "[error] Missing PAT_TOKEN secret. Please configure PAT_TOKEN in repository secrets." >&2
+            exit 1
+          fi
 
+          echo "[info] Dispatching deploy-service event to $DEPLOY_REPO (service: go, tag: $DEPLOY_TAG)..."
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $DISPATCH_TOKEN" \
+            "https://api.github.com/repos/$DEPLOY_REPO/dispatches" \
+            -d "{\"event_type\": \"deploy-service\", \"client_payload\": {\"service\": \"go\", \"tag\": \"$DEPLOY_TAG\"}}")
 
+          if [ "$HTTP_CODE" -eq 204 ]; then
+            echo "[success] Deployment event accepted by $DEPLOY_REPO (HTTP 204)."
+          else
+            echo "[error] Deployment dispatch failed with HTTP $HTTP_CODE." >&2
+            exit 1
+          fi
