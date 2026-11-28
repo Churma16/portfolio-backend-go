@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.10](https://github.com/Churma16/portfolio-backend-go/compare/v0.0.9...v0.0.10) (2026-11-28)
+
 ## [0.0.9](https://github.com/Churma16/portfolio-backend-go/compare/v0.0.8...v0.0.9) (2026-11-24)
 
 ### Features
