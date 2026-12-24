@@ -70,12 +70,14 @@ jobs:
       - name: Resolve Release Title
         id: title_resolver
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          RELEASE_TITLE_API_KEY: ${{ secrets.RELEASE_TITLE_API_KEY }}
+          RELEASE_TITLE_BASE_URL: ${{ vars.RELEASE_TITLE_BASE_URL }}
+          RELEASE_TITLE_MODEL: ${{ vars.RELEASE_TITLE_MODEL || 'meta-llama/llama-3.3-70b-instruct:free' }}
         run: |
           if [ -n "${{ inputs.release_title }}" ]; then
             echo "final_title=${{ inputs.release_title }}" >> "$GITHUB_OUTPUT"
           else
-            if [ -z "$OPENROUTER_API_KEY" ]; then
+            if [ -z "$RELEASE_TITLE_API_KEY" ]; then
               echo "final_title=Go Backend Release" >> "$GITHUB_OUTPUT"
             else
               AI_TITLE=$(node .github/scripts/generate-release-title.mjs)
