@@ -91,6 +91,13 @@ jobs:
       - name: Calculate Next Version
         id: bump
         run: |
+          LATEST_OFFICIAL_TAG=$(git tag -l "v*" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
+          if [ -n "$LATEST_OFFICIAL_TAG" ]; then
+            BASE_VERSION="${LATEST_OFFICIAL_TAG#v}"
+            echo "[info] Seeding VERSION from $LATEST_OFFICIAL_TAG -> $BASE_VERSION"
+            printf '%s\n' "$BASE_VERSION" > VERSION
+          fi
+
           PRERELEASE_FLAG=""
           if [ "${{ inputs.release_channel }}" != "stable" ]; then
             PRERELEASE_FLAG="--prerelease ${{ inputs.release_channel }}"
