@@ -1,4 +1,4 @@
-FROM alpine:3.18
+FROM alpine:3.25
 WORKDIR /app
 
 # Copy the pre-built binary from GitHub Actions
